@@ -131,8 +131,6 @@ class Window(tk.Tk):
         self.Q_L.grid(column=0, row=5)
         self.Q_Entry = tk.Entry(self.params_container, width=25)
         self.Q_Entry.grid(column=1, row=5)
-        self.Elitism_Checkbox = tk.Checkbutton(self.params_container, text="Elityzm", variable=self.elitism_var, bg="#f0f0f0")
-        self.Elitism_Checkbox.grid(column=0, row=6)
 
     # parametres for firefly
     def show_firefly_param(self):
@@ -166,7 +164,7 @@ class Window(tk.Tk):
         if wybrany_algo == 'Genetyczny':
             self.ga.dystans_miasta(self.cities)
         elif wybrany_algo == 'Mrówkowy':
-            pass # tu dystans dla mrówkowego
+            self.aco.dystans_miasta(self.cities)
         elif wybrany_algo == 'Świetlika':
             pass # tu dla świetlika
 
@@ -189,7 +187,16 @@ class Window(tk.Tk):
             populacja = self.ga.populacja()
 
         elif wybrany_algo == 'Mrówkowy':
-            pass
+            self.aco.ant_count = int(self.Ants_Entry.get())
+            self.aco.pheromone_evaporation = float(self.Pheromone_Entry.get())
+            self.aco.alpha = float(self.Alpha_Entry.get())
+            self.aco.beta = float(self.Beta_Entry.get())
+            self.aco.Q = float(self.Q_Entry.get())
+            if self.iterate_var.get(): # zabezpieczamy pred pracą po kołu bez ustalonej wartości iteracji przez algorytm
+                max_iterations = 1000
+            else:
+                self.aco.iterations = int(self.Iter_Entry.get())
+                max_iterations = self.aco.iterations
         elif wybrany_algo == 'Świetlika':
             pass
 
@@ -223,7 +230,9 @@ class Window(tk.Tk):
                 cur_cost = self.ga.koszt(current_best)
 
             elif wybrany_algo == 'Mrówkowy':
-                pass
+                current_best, cur_cost = self.aco.iteracja()
+                cur_dist = self.aco.total_dystans(current_best)
+
 
             elif wybrany_algo == 'Świetlika':
                 pass
