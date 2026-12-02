@@ -5,6 +5,7 @@ from algorithms.aco import Mrowkowy_alg
 from core.graphs import Graphs
 from core.data_loader import load_cities_from_file
 from algorithms.genetic import Genetyczny_alg
+from algorithms.firefly import Firefly_alg
 
 
 class Window(tk.Tk):
@@ -79,6 +80,13 @@ class Window(tk.Tk):
             else:
                 self.Iter_L.grid(column=0, row=1)
                 self.Iter_Entry.grid(column=1, row=1)
+        elif chosen == 'Świetlika':
+            if self.iterate_var.get():
+                self.Iter_firefly_L.grid_forget()
+                self.Iter_firefly_Entry.grid_forget()
+            else:
+                self.Iter_firefly_L.grid(column=0, row=1)
+                self.Iter_firefly_Entry.grid(column=1, row=1)
 
 
     # parametres for genetic
@@ -136,7 +144,22 @@ class Window(tk.Tk):
     def show_firefly_param(self):
         for widget in self.params_container.winfo_children():
             widget.destroy()
-        tk.Label(self.params_container, text="(Tu się pojawią parametry)", fg="gray", bg="#f0f0f0").pack()
+
+        self.Firefly_L = tk.Label(self.params_container, text="Liczba świetlików: ")
+        self.Firefly_L.grid(column=0, row=0)
+        self.Firefly_Entry = tk.Entry(self.params_container, width=25)
+        self.Firefly_Entry.grid(column=1, row=0)
+        self.Iter_firefly_L = tk.Label(self.params_container, text="Liczba iteracji: ")
+        self.Iter_firefly_Entry = tk.Entry(self.params_container, width=25)
+        self.Moves_L = tk.Label(self.params_container, text="Liczba ruchów: ")
+        self.Moves_L.grid(column=0, row=2)
+        self.Moves_Entry = tk.Entry(self.params_container, width=25)
+        self.Moves_Entry.grid(column=1, row=2)
+        self.Absorption_L = tk.Label(self.params_container, text="Współczynnik absorpcji: ")
+        self.Absorption_L.grid(column=0, row=3)
+        self.Absorption_Entry = tk.Entry(self.params_container, width=25)
+        self.Absorption_Entry.grid(column=1, row=3)
+        #tk.Label(self.params_container, text="(Tu się pojawią parametry)", fg="gray", bg="#f0f0f0").pack()
 
     #metoda do przełączania parametrów
     def parameters_chooser(self, event):
@@ -166,7 +189,7 @@ class Window(tk.Tk):
         elif wybrany_algo == 'Mrówkowy':
             self.aco.dystans_miasta(self.cities)
         elif wybrany_algo == 'Świetlika':
-            pass # tu dla świetlika
+            self.fa.dystans_miasta(self.cities)
 
         self.running = True
 
@@ -198,7 +221,16 @@ class Window(tk.Tk):
                 self.aco.iterations = int(self.Iter_Entry.get())
                 max_iterations = self.aco.iterations
         elif wybrany_algo == 'Świetlika':
-            pass
+            self.fa.firefly_count = int(self.Firefly_Entry.get())
+            self.fa.number_of_moves = int(self.Moves_Entry.get())
+            self.fa.light_absorption = float(self.Absorption_Entry.get())
+            if self.iterate_var.get(): # zabezpieczamy pred pracą po kołu bez ustalonej wartości iteracji przez algorytm
+                max_iterations = 1000
+            else:
+                self.fa.iterations = int(self.Iter_firefly_Entry.get())
+                max_iterations = self.fa.iterations
+
+            populacja_firefly = self.fa.populacja()
 
         current_best = None
         cur_dist = 0.0
@@ -235,7 +267,9 @@ class Window(tk.Tk):
 
 
             elif wybrany_algo == 'Świetlika':
-                pass
+                populacja_firefly, current_best, cur_cost = self.fa.iteracja(populacja_firefly)
+                cur_dist = self.fa.total_dystans(current_best)
+
 
             if cur_cost < best_cost: # onowienie najlepszego znaczenia
                 best_cost = cur_cost
@@ -303,6 +337,7 @@ class Window(tk.Tk):
         self.running = False
         self.ga = Genetyczny_alg()
         self.aco = Mrowkowy_alg()
+        self.fa = Firefly_alg()
         self.cities = []
         #----------------------------------Frame division---------------------------------------------
         self.left_panel = tk.Frame(self, width=300, bg="#f0f0f0", padx=10, pady=10)

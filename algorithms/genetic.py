@@ -48,7 +48,7 @@ class Genetyczny_alg:
         return total_dist / total_priority if total_priority != 0 else total_dist
 
     def fitness(self, route):
-        """ocena trasy: im mniejszy coszt tym większy fitness"""
+        """ocena trasy: im mniejszy koszt tym większy fitness"""
         ocena = self.koszt(route)
 
         return (1 / ocena) if ocena>0 else 0
