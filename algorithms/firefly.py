@@ -59,8 +59,7 @@ class Firefly_alg:
         def get_edges(permutation):
             edges = set()
             for i in range(len(permutation) - 1):
-                a,b = permutation[i], permutation[i+1]
-                edges.add((a,b))
+                edges.add((permutation[i],permutation[i+1]))
             edges.add((permutation[-1], permutation[0]))
             return edges
 
@@ -78,38 +77,61 @@ class Firefly_alg:
         possible_fireflies = [] #firefly [], possibility beta
         cur_cost = self.koszt(cur_firefly)
 
-        for firefly in range(len(cur_population)):
-            if cur_population[firefly] == cur_firefly:
-                pass
-            else:
-                candidate_cost = self.koszt(cur_population[firefly])
-                if candidate_cost < cur_cost:
-                    r = self.distance_r(cur_firefly, cur_population[firefly])
-                    beta = self.beta_0 * math.e ** (- self.light_absorption * r ** 2)
-                    possible_fireflies.append((cur_population[firefly], beta))
+        def get_edges(permutation):
+            edges = set()
+            for i in range(len(permutation) - 1):
+                edges.add((permutation[i],permutation[i+1]))
+            edges.add((permutation[-1], permutation[0]))
+            return edges
+
+        current = get_edges(cur_firefly)
+        N = len(self.list_of_cities)
+
+        for firefly in cur_population:
+            if firefly == cur_firefly:
+                continue
+            firefly_cost = self.koszt(firefly)
+            if firefly_cost < cur_cost:
+                next_edges = get_edges(firefly)
+                common_edges = len(current.intersection(next_edges))
+                A = len(current) - common_edges
+                r = (A / N) * 10
+                beta = self.beta_0 * math.e ** (- self.light_absorption * r ** 2)
+                possible_fireflies.append((firefly, beta))
+
         if not possible_fireflies:
             return None
-        else:
-            possible_fireflies = sorted(possible_fireflies, key=lambda item: item[1], reverse=True)
-            return possible_fireflies[0][0]
+
+        bright_firefly, _ = max(possible_fireflies, key=lambda item: item[1])
+
+        return bright_firefly
 
     def movement(self, cur_firefly, brighter_firefly=None):
         """tworzenie nowego świetlika przez inwersyjną mutację, ruch poprzedniego świetlika lub dowolny ruch"""
         route = list(cur_firefly)
         if brighter_firefly is not None:
             dist_r = self.distance_r(cur_firefly, brighter_firefly)
+
             if dist_r <= 2:
                 return route
-            else:
-                step = rd.randint(2, int(dist_r))
 
+            step = rd.randint(2, int(dist_r))
             step = min(step, len(route))
-            index2 = max(0, step-2)
-            index1 = rd.randint(index2, step - 1)
-            change = route[index1:step]
-            change = change[::-1]
-            route[index1:step] = change
-            return route
+            index1 = rd.randint(0, len(route)-1)
+            index2 = index1 + step
+            if index2 < len(route):
+                change = route[index1:index2]
+                change = change[::-1]
+                route[index1:index2] = change
+                return route
+            else:
+                index1 = rd.randint(0, max(0, len(route) - step))
+                index2 = index1 + step
+                change = route[index1 : index2]
+                change = change[::-1]
+                route[index1 : index2] = change
+                return route
+
         else:
             #powtarzamy logikę genetycznego algorytmu
             a, b = sorted(rd.sample(range(len(route)), 2))
